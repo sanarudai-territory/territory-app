@@ -164,6 +164,13 @@ function buildingList() {
     label.style.display = 'block';
    }
    el('p', b.address, 'muted', c);
+   if (b.address?.trim()) {
+ const map = el('a', 'Googleマップで開く', '', c);
+ map.href = 'https://www.google.com/maps/search/?api=1&query='
+  + encodeURIComponent('浜松市 ' + b.address.trim());
+ map.target = '_blank';
+ map.rel = 'noopener';
+}
    indicators.set(b.id, el('div', undefined, '', c));
    btn('部屋番号を開く　›', () => { building = b; loadRooms(); }, c, 'primary');
   }
