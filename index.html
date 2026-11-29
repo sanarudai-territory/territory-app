@@ -16,6 +16,7 @@ body{background:var(--bg);color:var(--theme)}header,.primary{background:var(--th
 .building-notice-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
 .building-notice-status:empty{display:none}
 .building-notice-status{margin:8px 0 0}
+.building-name{display:block;font-size:1.15em;line-height:1.4;overflow-wrap:anywhere}
 </style></head><body><header><h1>佐鳴台会衆</h1><h2>ワンルーム＆オートロック</h2></header><main id="app"></main><script>
 const app=document.getElementById('app'), statuses=['未訪問','予約','留守','会えた','空室','手紙'], colors=['#fff','#f0e0fa','#fff0c2','#d4efdc','#dce0e5','#d5e6fa'];let members=['','','',''],region='',buildings=[],town='',building=null,detail=null,record=null,chosen='',zoom=1,seq=0,busy=false;
 let commonMap=null;
@@ -156,7 +157,7 @@ function buildingList() {
   for (const b of panel.buildings) {
    if (!normalize(b.name + b.address).includes(query)) continue;
    const c = card(list);
-   el('strong', b.name, '', c);
+   el('strong', b.name, 'building-name', c);
    if (!b.open) {
     const label = el('p', 'NO ENTRY', '', c);
     label.style.color = '#b91c1c';
