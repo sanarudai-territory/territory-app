@@ -7,6 +7,15 @@ body[data-region="auto"]{--theme:#501529;--bg:#f0e2e7;--line:#c6a2af}
 body{background:var(--bg);color:var(--theme)}header,.primary{background:var(--theme);color:white}button{color:var(--theme);border-color:var(--line)}input,textarea,select{border-color:var(--line)}.selected{outline-color:var(--theme)}a{color:var(--theme)}.card{border:1px solid var(--line)}button.region-room{background:#344522;color:white}button.region-auto{background:#501529;color:white}
 .room .visit-date{font-size:12px;margin-top:3px;color:inherit;font-weight:500}
 .manager-info{white-space:pre-wrap;overflow-wrap:anywhere}
+.building-notice{margin-bottom:16px}
+.building-notice button{width:auto;margin:0;padding:9px 12px}
+.building-notice-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px}
+.building-notice-heading{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.building-notice-card label{margin:0;font-weight:bold}
+.building-notice-text{margin:10px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.building-notice-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+.building-notice-status:empty{display:none}
+.building-notice-status{margin:8px 0 0}
 </style></head><body><header><h1>佐鳴台会衆</h1><h2>ワンルーム＆オートロック</h2></header><main id="app"></main><script>
 const app=document.getElementById('app'), statuses=['未訪問','予約','留守','会えた','空室','手紙'], colors=['#fff','#f0e0fa','#fff0c2','#d4efdc','#dce0e5','#d5e6fa'];let members=['','','',''],region='',buildings=[],town='',building=null,detail=null,record=null,chosen='',zoom=1,seq=0,busy=false;
 let commonMap=null;
@@ -184,10 +193,67 @@ function countUnvisited(rooms) {
  return rooms.filter(room => room.status === '未訪問').length;
 }
 
+function renderBuildingNotice(buildingDetail) {
+ const section = el('section', undefined, 'building-notice');
+ const title = 'マンション共通の連絡事項';
+
+ function show() {
+  section.replaceChildren();
+  const notice = buildingDetail.notice || '';
+  if (!notice) {
+   btn('＋ 連絡事項を追記', editNotice, section);
+   return;
+  }
+  const panel = el('div', undefined, 'building-notice-card', section);
+  const heading = el('div', undefined, 'building-notice-heading', panel);
+  el('strong', title, '', heading);
+  btn('連絡事項を編集', editNotice, heading);
+  el('p', notice, 'building-notice-text', panel);
+ }
+
+ function editNotice() {
+  const before = buildingDetail.notice || '';
+  section.replaceChildren();
+  const form = el('form', undefined, 'building-notice-card', section);
+  const label = el('label', title, '', form);
+  label.htmlFor = 'building-notice-text';
+  const input = field('textarea', form, before);
+  input.id = label.htmlFor;
+  input.maxLength = 5000;
+  const actions = el('div', undefined, 'building-notice-actions', form);
+  const cancel = btn('キャンセル', show, actions);
+  cancel.type = 'button';
+  const save = el('button', '連絡事項を保存', 'primary', actions);
+  save.type = 'submit';
+  const status = el('p', '', 'muted building-notice-status', form);
+  status.setAttribute('role', 'status');
+  form.onsubmit = async event => {
+   event.preventDefault();
+   if (save.disabled) return;
+   input.disabled = cancel.disabled = save.disabled = true;
+   status.textContent = '保存中…';
+   try {
+    const result = await request('saveBuildingNotice', [{
+     region, buildingId: buildingDetail.id, before, notice: input.value
+    }]);
+    buildingDetail.notice = result.notice;
+    if (section.isConnected) show();
+   } catch (error) {
+    input.disabled = cancel.disabled = save.disabled = false;
+    status.textContent = error.message || String(error);
+   }
+  };
+  input.focus();
+ }
+
+ show();
+}
+
 function rooms(){
  page(detail.name || building.name, () => nearbyBack ? towns() : buildingList());
  const manager = detail.manager?.trim();
  if (manager) el('p', '管理人：' + manager, 'manager-info');
+ renderBuildingNotice(detail);
  el('p', detail.address, 'muted');
  el('p', '全' + detail.rooms.length + '戸　残り ' + countUnvisited(detail.rooms) + '戸');
  const legend = el('div', undefined, 'legend');
