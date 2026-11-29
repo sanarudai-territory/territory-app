@@ -57,6 +57,7 @@ function warmTownIndex(key) {
 
 function start() {
  document.body.dataset.region = 'common';
+ document.querySelector('header h2').textContent = 'ワンルーム＆オートロック';
  page();
  const c = card();
  el('h3', '奉仕者名', '', c);
@@ -83,6 +84,7 @@ function openRegion(key) {
  }
  region = key;
  document.body.dataset.region = key;
+ document.querySelector('header h2').textContent = regionName();
  const navigation = ++seq;
  const saved = townIndexRequests.get(key);
  if (!saved || saved.expires === null || saved.expires <= Date.now()) loading(start);
@@ -95,7 +97,7 @@ function openRegion(key) {
  }, e => { if (navigation === seq) error(e, start); });
 }
 let nearbyBack=false;
-function towns(){page(regionName(),start);el('p','奉仕者：'+members.map(n=>n.trim()).filter(Boolean).join('、'),'muted');const c=card();btn('◎ 現在地から探す',()=>locate(c),c,'primary');el('p','位置情報は検索時だけ使用します。','muted',c);const out=el('div',undefined,'',c);out.id='nearby';const search=field('input',app,'','町名を検索');el('h3','町名一覧');const list=el('div');function render(){list.replaceChildren();buildings.filter(b=>normalize(b.town).includes(normalize(search.value))).forEach(b=>btn(b.town+'　'+b.count+'件　›',()=>openTown(b.town),list,'town'));if(!list.children.length)el('p','該当なし','muted',list)}search.oninput=render;render()}
+function towns(){page('',start);el('p','奉仕者：'+members.map(n=>n.trim()).filter(Boolean).join('、'),'muted');const c=card();btn('◎ 現在地から探す',()=>locate(c),c,'primary');el('p','位置情報は検索時だけ使用します。','muted',c);const out=el('div',undefined,'',c);out.id='nearby';const search=field('input',app,'','町名を検索');el('h3','町名一覧');const list=el('div');function render(){list.replaceChildren();buildings.filter(b=>normalize(b.town).includes(normalize(search.value))).forEach(b=>btn(b.town+'　'+b.count+'件　›',()=>openTown(b.town),list,'town'));if(!list.children.length)el('p','該当なし','muted',list)}search.oninput=render;render()}
 function locate(c){const out=c.querySelector('#nearby');out.replaceChildren();el('p','現在地を取得中…','muted',out);if(!navigator.geolocation){out.textContent='位置情報を利用できません。下の町名一覧を使ってください。';return;}navigator.geolocation.getCurrentPosition(pos=>{if(!out.isConnected)return;out.textContent='近くの物件を検索中… 初回は時間がかかります。';call('getNearby',[region,pos.coords.latitude,pos.coords.longitude],d=>{if(!out.isConnected)return;out.replaceChildren();el('h3','近くのおすすめ','',out);if(d.missing)el('p',d.missing+'件は住所位置を確認できず対象外です。','muted',out);if(!d.items.length)el('p','おすすめ対象がありません。','muted',out);d.items.forEach(b=>{const x=card(out);el('strong',b.name,'',x);el('p',b.address+'　約'+b.distance+'m（直線距離）','muted',x);el('p','残り '+b.remaining+' / '+b.total+'戸','',x);const bar=el('div',undefined,'bar',x);el('span',undefined,'',bar).style.width=b.percent+'%';btn('部屋番号を開く ›',()=>{building=b;nearbyBack=true;loadRooms()},x,'primary');const a=el('a','Googleマップで確認','',x);a.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent('浜松市 '+b.address);a.target='_blank';a.rel='noopener'})},e=>{if(out.isConnected)out.textContent='検索できませんでした：'+(e.message||e)});},e=>{if(out.isConnected)out.textContent='位置情報を取得できません。ブラウザの許可を確認するか、町名一覧を使ってください。';},{enableHighAccuracy:false,timeout:15000,maximumAge:30000})}
 let townPanel = null;
 
