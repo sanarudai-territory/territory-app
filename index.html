@@ -6,6 +6,7 @@ body[data-region="room"]{--theme:#344522;--bg:#e6ebdf;--line:#a5b295}
 body[data-region="auto"]{--theme:#501529;--bg:#f0e2e7;--line:#c6a2af}
 body{background:var(--bg);color:var(--theme)}header,.primary{background:var(--theme);color:white}button{color:var(--theme);border-color:var(--line)}input,textarea,select{border-color:var(--line)}.selected{outline-color:var(--theme)}a{color:var(--theme)}.card{border:1px solid var(--line)}button.region-room{background:#344522;color:white}button.region-auto{background:#501529;color:white}
 .room .visit-date{font-size:12px;margin-top:3px;color:inherit;font-weight:500}
+.manager-info{white-space:pre-wrap;overflow-wrap:anywhere}
 </style></head><body><header><h1>佐鳴台会衆</h1><h2>ワンルーム＆オートロック</h2></header><main id="app"></main><script>
 const app=document.getElementById('app'), statuses=['未訪問','予約','留守','会えた','空室','手紙'], colors=['#fff','#f0e0fa','#fff0c2','#d4efdc','#dce0e5','#d5e6fa'];let members=['','','',''],region='',buildings=[],town='',building=null,detail=null,record=null,chosen='',zoom=1,seq=0,busy=false;
 let commonMap=null;
@@ -156,10 +157,6 @@ function buildingList() {
    el('p', b.address, 'muted', c);
    indicators.set(b.id, el('div', undefined, '', c));
    btn('部屋番号を開く　›', () => { building = b; loadRooms(); }, c, 'primary');
-   const link = el('a', 'スプレッドシートを開く', '', c);
-   link.href = b.url;
-   link.target = '_blank';
-   link.rel = 'noopener';
   }
   panel.updateProgress();
  }
@@ -175,13 +172,40 @@ function loadRooms() {
   if (!nearbyBack && townPanel) {
    const total = data.rooms.length;
    const completed = data.rooms.filter(room => ['会えた', '空室', '手紙'].includes(room.status)).length;
-   townPanel.progress.set(data.id, {id: data.id, total, completed, remaining: total - completed, percent: total ? Math.round(completed / total * 100) : 0});
+   const remaining = countUnvisited(data.rooms);
+   townPanel.progress.set(data.id, {id: data.id, total, completed, remaining, percent: total ? Math.round(completed / total * 100) : 0});
   }
   rooms();
  }, e => error(e, back));
 }
 function visitTimeLabel(value){const m=String(value||'').normalize('NFKC').match(/(?:^|[^\d])(\d{1,2}):([0-5]\d)(?:\D|$)/);if(!m||Number(m[1])>23)return '';return m[1].padStart(2,'0')+':'+m[2];}
-function visitDateLabel(value){const v=String(value||'').normalize('NFKC').trim();const m=v.match(/^(\d{4})[\/\-.年](\d{1,2})[\/\-.月](\d{1,2})(?:日|\b)/);if(m)return m[1]+'/'+m[2].padStart(2,'0')+'/'+m[3].padStart(2,'0');const short=v.match(/^(\d{1,2})[\/月](\d{1,2})(?:日|\b)/);return short?short[1]+'/'+short[2]:'';}function rooms(){page(detail.name||building.name,()=>nearbyBack?towns():buildingList());el('p',detail.address,'muted');const done=detail.rooms.filter(r=>['会えた','空室','手紙'].includes(r.status)).length;el('p','全'+detail.rooms.length+'戸　残り '+(detail.rooms.length-done)+'戸');const legend=el('div',undefined,'legend');statuses.forEach(s=>el('span',s,'',legend).style.background=color(s));const grid=el('div',undefined,'grid');detail.rooms.forEach(r=>{const b=btn(r.number,()=>edit(r),grid,'room');b.style.background=color(r.status);el('small',r.status,'',b);const d=visitDateLabel(r.date);if(r.status!=='未訪問'&&d){el('small',d,'visit-date',b);const t=visitTimeLabel(r.date);if(t)el('small',t,'visit-date',b)}});btn('最新の記録に更新',loadRooms);const a=el('a','スプレッドシートを開く');a.href=detail.url;a.target='_blank';a.rel='noopener'}
+function visitDateLabel(value){const v=String(value||'').normalize('NFKC').trim();const m=v.match(/^(\d{4})[\/\-.年](\d{1,2})[\/\-.月](\d{1,2})(?:日|\b)/);if(m)return m[1]+'/'+m[2].padStart(2,'0')+'/'+m[3].padStart(2,'0');const short=v.match(/^(\d{1,2})[\/月](\d{1,2})(?:日|\b)/);return short?short[1]+'/'+short[2]:'';}
+function countUnvisited(rooms) {
+ return rooms.filter(room => room.status === '未訪問').length;
+}
+
+function rooms(){
+ page(detail.name || building.name, () => nearbyBack ? towns() : buildingList());
+ const manager = detail.manager?.trim();
+ if (manager) el('p', '管理人：' + manager, 'manager-info');
+ el('p', detail.address, 'muted');
+ el('p', '全' + detail.rooms.length + '戸　残り ' + countUnvisited(detail.rooms) + '戸');
+ const legend = el('div', undefined, 'legend');
+ statuses.forEach(status => el('span', status, '', legend).style.background = color(status));
+ const grid = el('div', undefined, 'grid');
+ detail.rooms.forEach(room => {
+  const button = btn(room.number, () => edit(room), grid, 'room');
+  button.style.background = color(room.status);
+  el('small', room.status, '', button);
+  const date = visitDateLabel(room.date);
+  if (room.status !== '未訪問' && date) {
+   el('small', date, 'visit-date', button);
+   const time = visitTimeLabel(room.date);
+   if (time) el('small', time, 'visit-date', button);
+  }
+ });
+ btn('最新の記録に更新', loadRooms);
+}
 function edit(r){record=r;chosen=statuses.includes(r.status)?r.status:'';page(r.number+'号室',rooms);const c=card();el('p','現在の記録：'+r.status+' / '+(r.date||'日時なし'),'muted',c);el('p','前回の奉仕者：'+(r.member||'未入力'),'muted',c);el('label','奉仕者名','',c);const names=[...new Set(members.map(n=>n.trim()).filter(Boolean))];const previous=r.member.split(/[、,，]/).map(n=>n.trim()).filter(Boolean);const picked=new Set(previous.filter(n=>names.includes(n)));if(!picked.size&&names.length)picked.add(names[0]);const memberGrid=el('div',undefined,'grid choices',c);names.forEach(n=>{const b=btn(n,()=>{if(picked.has(n))picked.delete(n);else picked.add(n);paint()},memberGrid);function paint(){const on=picked.has(n);b.textContent=(on?'✓ ':'')+n;b.style.background=on?'var(--theme)':'#fff';b.style.color=on?'white':'var(--theme)';b.setAttribute('aria-pressed',String(on))}paint()});el('label','訪問結果','',c);const g=el('div',undefined,'grid choices',c);statuses.forEach(s=>{const b=btn(s,()=>{chosen=s;[...g.children].forEach(x=>x.classList.toggle('selected',x.textContent===s))},g);b.style.background=color(s);b.classList.toggle('selected',s===chosen)});el('label','備考（自由入力・任意）','',c);const note=field('textarea',c,r.note,'必要な連絡事項');note.maxLength=5000;el('p','訪問日時は保存時に自動入力されます。','muted',c);const notice=el('p','','',c);notice.id='notice';const save=btn('訪問記録を保存',()=>{if(busy)return;if(!picked.size){notice.textContent='奉仕者を選択してください';return}if(!chosen){notice.textContent='訪問結果を選択してください';return}if(chosen==='未訪問'&&!confirm('訪問結果を未訪問に戻しますか？'))return;busy=true;save.disabled=true;save.textContent='保存中…';request('saveVisit',[{region,buildingId:building.id,row:r.row,number:r.number,status:chosen,member:names.filter(n=>picked.has(n)).join('、'),note:note.value,before:{status:r.status,date:r.date,member:r.member,note:r.note}}]).then(()=>{busy=false;loadRooms()},e=>{busy=false;save.disabled=false;save.textContent='訪問記録を保存';notice.textContent=e.message||String(e)})},c,'primary');btn('最新の記録を読み込む',()=>{if(!busy&&confirm('入力中の変更を破棄しますか？'))loadRooms()},c)}start();
 
 </script></body></html>
