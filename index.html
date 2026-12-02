@@ -17,6 +17,7 @@ body{background:var(--bg);color:var(--theme)}header,.primary{background:var(--th
 .building-notice-status:empty{display:none}
 .building-notice-status{margin:8px 0 0}
 .building-name{display:block;font-size:1.15em;line-height:1.4;overflow-wrap:anywhere}
+.menu-return{margin-top:16px;background:white;padding:15px;font-weight:600}
 </style></head><body><header><h1>佐鳴台会衆</h1><h2>ワンルーム＆オートロック</h2></header><main id="app"></main><script>
 const app=document.getElementById('app'), statuses=['未訪問','予約','留守','会えた','空室','手紙'], colors=['#fff','#f0e0fa','#fff0c2','#d4efdc','#dce0e5','#d5e6fa'];let members=['','','',''],region='',buildings=[],town='',building=null,detail=null,record=null,chosen='',zoom=1,seq=0,busy=false;
 let commonMap=null;
@@ -75,6 +76,7 @@ function start() {
    if (event.pointerType === 'mouse' && members[0].trim()) warmTownIndex(key);
   });
  }
+ btn('‹ メニューに戻る', () => { window.location.href = 'https://sanarudai-territory.github.io/house-territory/territories.html'; }, app, 'menu-return');
  try { warmTownIndex(localStorage.getItem(lastRegionKey)); } catch (error) {}
 }
 
